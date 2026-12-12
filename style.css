@@ -502,3 +502,52 @@ h3 { letter-spacing: 0; }
 .status-note { font-family: var(--display); letter-spacing: .04em; font-weight: 500; }
 .label, main .label { font-size: .8rem; letter-spacing: .14em; margin-bottom: .35rem; }
 .summary-menu, .menu summary { font-family: var(--display); letter-spacing: .06em; text-transform: uppercase; }
+
+/* officer portraits: keep faces in frame (tall full-body photos like Dianne's were cropped at the head) */
+.officer-body img { object-position: 50% 6%; }
+
+/* members only */
+.mem-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: 1rem; }
+.mem-tab { font: inherit; font-family: var(--display); font-size: 1.25rem; letter-spacing: .04em; text-transform: uppercase; min-height: 64px; padding: .6rem; border: 3px solid var(--navy); border-radius: var(--radius); background: #fff; color: var(--navy); cursor: pointer; }
+.mem-tab[aria-selected="true"] { background: var(--navy); color: #fff; }
+.mem-card { padding: 2rem; border-top: 6px solid var(--gold); }
+.mem-card h2 { margin-top: 0; }
+.mem-lead { font-size: 1.25rem; }
+.mem-card label { font-size: 1.3rem; font-weight: 800; }
+.mem-card input { width: 100%; font: inherit; font-size: 1.45rem; min-height: 64px; padding: .6rem .9rem; border: 2px solid #6b7a8d; border-radius: var(--radius); background: #fff; color: var(--ink); }
+.mem-card input.code-input { font-size: 2rem; letter-spacing: .4em; text-align: center; }
+.pw-row { display: flex; gap: .6rem; align-items: stretch; }
+.pw-row input { flex: 1; min-width: 0; }
+.pw-row .btn { flex: none; min-width: 96px; font-size: 1.1rem; }
+.mem-card .btn.big { width: 100%; margin-top: .4rem; font-size: 1.35rem; min-height: 64px; justify-content: center; }
+.mem-err, .mem-msg { font-size: 1.25rem; font-weight: 700; border-radius: var(--radius); padding: .8rem 1rem; }
+.mem-err { color: #8f0a20; background: #fdeaed; border-left: 6px solid var(--gold); }
+.mem-msg { color: #0b3d1e; background: #e8f5ec; border-left: 6px solid #1e7b3d; }
+.linkish { font: inherit; font-size: 1.2rem; font-weight: 700; color: var(--teal); background: none; border: 0; padding: .6rem 0; min-height: 48px; text-decoration: underline; cursor: pointer; }
+.mem-links { margin: .6rem 0 0; }
+.mem-first { font-size: 1.2rem; margin: .2rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
+.steps { list-style: none; display: flex; gap: .4rem; padding: 0; margin: 0 0 1.2rem; counter-reset: s; }
+.steps li { flex: 1; counter-increment: s; font-weight: 700; font-size: 1rem; color: var(--muted); border-bottom: 5px solid var(--line); padding-bottom: .3rem; }
+.steps li::before { content: counter(s) ". "; }
+.steps li.now { color: var(--navy); border-color: var(--gold); }
+.steps li.done { color: var(--navy); border-color: var(--navy); }
+.mem-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; font-size: 1.3rem; font-weight: 800; margin-bottom: 1.2rem; }
+#mem-content h2 { font-size: 2rem; }
+.mem-merch { border-left: 6px solid var(--gold); }
+.mem-merch p { font-size: 1.25rem; font-weight: 600; }
+.mem-merch .btn.big { font-size: 1.3rem; min-height: 60px; }
+.mem-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.mem-item { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.2rem 1.4rem; }
+.mem-item h3 { font-size: 1.4rem; margin: 0 0 .4rem; }
+.mem-item p { font-size: 1.15rem; }
+.mem-item .mem-date { font-weight: 800; color: var(--teal); margin: 0 0 .2rem; }
+@media (max-width: 700px) {
+  .mem-card { padding: 1.1rem; }
+  .mem-tab { font-size: 1.05rem; min-height: 60px; }
+  .mem-lead { font-size: 1.15rem; }
+  .pw-row .btn { min-width: 80px; }
+  #mem-content h2 { font-size: 1.6rem; }
+  .mem-item { padding: .9rem 1rem; }
+  .steps li { font-size: .9rem; }
+}
+

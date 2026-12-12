@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Members Only | Heart of Oklahoma Corvette Club</title>
+<meta name="description" content="Heart of Oklahoma Corvette Club (HOCC): a not-for-profit Oklahoma Corvette club. Events, the Height of Summer Corvette Show, photos, for sale listings and membership.">
+<meta property="og:title" content="Members Only | Heart of Oklahoma Corvette Club">
+<meta property="og:description" content="Heart of Oklahoma Corvette Club (HOCC): a not-for-profit Oklahoma Corvette club. Events, the Height of Summer Corvette Show, photos, for sale listings and membership.">
+<meta property="og:image" content="images/42bc1aed-CS-1.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="images/1b97d2c0-HOCC-Logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=202612111947">
+</head>
+<body data-page="members">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+  <div class="wrap header-top">
+    <a class="brand" href="index.html"><img src="images/1b97d2c0-HOCC-Logo.png" alt="Heart of Oklahoma Corvette Club logo"><span>Heart of Oklahoma Corvette Club</span></a>
+    <a class="join-btn" href="car-show.html" data-href="settings.headerButtonLink"><span class="l-full" data-t="settings.headerButtonText">REGISTER</span><span class="l-short" data-t="settings.headerButtonShort">REGISTER</span></a>
+    <details class="menu"><summary>Menu</summary><ul><li><a href="index.html">Home</a></li><li><a href="about.html">About</a></li><li><a href="events.html">Events</a></li><li><a href="car-show.html">Car Show</a></li><li><a href="gallery.html">Photos</a></li><li><a href="for-sale.html">For Sale</a></li><li><a href="apparel.html">Apparel</a></li><li><a href="contact.html">Contact</a></li><li><a href="members.html" aria-current="page">Members Only</a></li><li><a href="membership.html">Membership</a></li><li><a href="charities.html">Charities & Sponsors</a></li></ul></details>
+  </div>
+  <nav class="nav" aria-label="Main"><div class="wrap"><ul><li><a href="index.html">Home</a></li><li><a href="about.html">About</a></li><li><a href="events.html">Events</a></li><li><a href="car-show.html">Car Show</a></li><li><a href="gallery.html">Photos</a></li><li><a href="for-sale.html">For Sale</a></li><li><a href="apparel.html">Apparel</a></li><li><a href="contact.html">Contact</a></li><li><a href="members.html" aria-current="page">Members Only</a></li></ul></div></nav>
+</header>
+
+<main id="main">
+<div class="page-title"><div class="wrap"><h1>Members Only</h1><p>For club members: the members-only merch shop, meeting minutes and newsletters.</p></div></div>
+  <section id="mem-auth">
+    <div class="wrap narrow">
+      <div class="mem-tabs" role="tablist">
+        <button class="mem-tab" type="button" role="tab" id="tab-signin" aria-controls="pane-signin" aria-selected="true">Sign In</button>
+        <button class="mem-tab" type="button" role="tab" id="tab-signup" aria-controls="pane-signup" aria-selected="false">First Time? Create Account</button>
+      </div>
+      <p class="mem-msg" id="mem-ok" role="status" hidden></p>
+      <p class="mem-err" id="mem-err" role="alert" hidden></p>
+
+      <div class="card mem-card" id="pane-signin" role="tabpanel" aria-labelledby="tab-signin">
+        <form id="f-signin" novalidate>
+          <h2>Sign In</h2>
+          <div class="field"><label for="si-email">Your email</label><input id="si-email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+          <div class="field"><label for="si-pw">Your password</label><div class="pw-row"><input id="si-pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn light-o pw-toggle" type="button" data-for="si-pw" aria-pressed="false">Show</button></div></div>
+          <button class="btn gold big" type="submit">Sign In</button>
+        </form>
+        <p class="mem-links"><button class="linkish" type="button" id="go-forgot">Forgot password?</button></p>
+        <p class="mem-first">First time here? <button class="linkish" type="button" id="go-signup">Create your member account</button></p>
+      </div>
+
+      <div class="card mem-card" id="pane-forgot" hidden>
+        <form id="f-forgot1" novalidate>
+          <h2>Forgot your password?</h2>
+          <p class="mem-lead">Type the email you signed up with. We will email you a 6-number code.</p>
+          <div class="field"><label for="fp-email">Your email</label><input id="fp-email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+          <button class="btn gold big" type="submit">Email me a code</button>
+        </form>
+        <form id="f-forgot2" novalidate hidden>
+          <h2>Choose a new password</h2>
+          <p class="mem-lead">Check your email for a message from the Heart of Oklahoma Corvette Club. Type the 6 numbers below.</p>
+          <div class="field"><label for="fp-code">The 6-number code</label><input id="fp-code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" class="code-input"></div>
+          <div class="field"><label for="fp-pw">Your new password (at least 8 letters or numbers)</label><div class="pw-row"><input id="fp-pw" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn light-o pw-toggle" type="button" data-for="fp-pw" aria-pressed="false">Show</button></div></div>
+          <button class="btn gold big" type="submit">Save my new password</button>
+        </form>
+        <p class="mem-links"><button class="linkish" type="button" data-back>Back to Sign In</button></p>
+      </div>
+
+      <div class="card mem-card" id="pane-signup" role="tabpanel" aria-labelledby="tab-signup" hidden>
+        <ol class="steps" aria-label="Steps"><li data-step="1">Club password</li><li data-step="2">Your details</li><li data-step="3">Email code</li></ol>
+        <form id="f-step1" novalidate>
+          <h2>Step 1: Club password</h2>
+          <p class="mem-lead">Type the one-time club password. The club gives this to members. If you do not have it, email the club.</p>
+          <div class="field"><label for="su-code">Club password</label><div class="pw-row"><input id="su-code" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn light-o pw-toggle" type="button" data-for="su-code" aria-pressed="false">Show</button></div></div>
+          <button class="btn gold big" type="submit">Next</button>
+        </form>
+        <form id="f-step2" novalidate hidden>
+          <h2>Step 2: Your details</h2>
+          <p class="mem-lead">Type your name and email, and choose a password you will remember.</p>
+          <div class="field"><label for="su-name">Your name</label><input id="su-name" type="text" autocomplete="name"></div>
+          <div class="field"><label for="su-email">Your email</label><input id="su-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+          <div class="field"><label for="su-pw">Choose a password (at least 8 letters or numbers)</label><div class="pw-row"><input id="su-pw" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn light-o pw-toggle" type="button" data-for="su-pw" aria-pressed="false">Show</button></div></div>
+          <button class="btn gold big" type="submit">Create my account</button>
+          <p class="mem-links"><button class="linkish" type="button" data-step-back="1">Back</button></p>
+        </form>
+        <form id="f-step3" novalidate hidden>
+          <h2>Step 3: Check your email</h2>
+          <p class="mem-lead">We just emailed a 6-number code to <strong id="su-sent-to"></strong>. Type it below. (If you do not see it, check your Junk or Spam folder.)</p>
+          <div class="field"><label for="su-vcode">The 6-number code</label><input id="su-vcode" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" class="code-input"></div>
+          <button class="btn gold big" type="submit">Finish and sign in</button>
+          <p class="mem-links"><button class="linkish" type="button" id="su-resend">Email me a new code</button></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <div id="mem-content" hidden>
+    <section>
+      <div class="wrap">
+        <p class="mem-bar"><span id="mem-welcome">Welcome, club member!</span> <button class="btn light-o" type="button" id="mem-out">Sign Out</button></p>
+        <h2>Members-Only Merch Shop</h2>
+        <div id="mem-merch"></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="wrap narrow">
+        <h2>Club Meeting Minutes</h2>
+        <div id="mem-minutes"></div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap narrow">
+        <h2>Club Newsletters</h2>
+        <div id="mem-news"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <h2>Heart of Oklahoma Corvette Club</h2>
+        <p>Email: <a href="mailto:hoccclub@gmail.com" data-mail="settings.email">hoccclub@gmail.com</a></p>
+        <p data-phone hidden>Phone: <a href="#"></a></p>
+        <address data-t="settings.address">17118 N. County Rd. 3197<br>Pauls Valley, OK 73075</address>
+        <p><a href="https://www.facebook.com/groups/1453977328508756" data-href="settings.facebook" data-hide-empty>Our Facebook group</a></p>
+      </div>
+      <div>
+        <h2>More</h2>
+        <ul class="foot-links">
+          <li><a href="membership.html">Membership</a></li>
+          <li><a href="charities.html">Charities &amp; Sponsors</a></li>
+          <li><a href="for-sale.html">For Sale</a></li>
+          <li><a href="apparel.html">Apparel</a></li>
+          <li><a href="members.html">Members Only</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="fine"><span data-t="settings.footerFine">Incorporated in Oklahoma as a Not For Profit Corporation on June 12, 2023. 501(c)(3). EIN 93-1833147.</span> <a class="admin-link" href="admin/">Club admin</a></p>
+  </div>
+</footer>
+<noscript><p class="load-error">This website needs JavaScript turned on. You can always email the club at hoccclub@gmail.com.</p></noscript>
+<script src="members.js?v=202612111947" defer></script>
+<script src="site.js?v=202612111947" defer></script>
+</body>
+</html>

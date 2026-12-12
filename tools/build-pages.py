@@ -3,7 +3,8 @@
 import time
 VER = time.strftime("%Y%m%d%H%M")  # cache-buster: changes every time pages are rebuilt
 NAV = [("index.html", "Home"), ("about.html", "About"), ("events.html", "Events"), ("car-show.html", "Car Show"),
-       ("gallery.html", "Photos"), ("for-sale.html", "For Sale"), ("apparel.html", "Apparel"), ("contact.html", "Contact")]
+       ("gallery.html", "Photos"), ("for-sale.html", "For Sale"), ("apparel.html", "Apparel"), ("contact.html", "Contact"),
+       ("members.html", "Members Only")]
 MENU_EXTRA = [("membership.html", "Membership"), ("charities.html", "Charities & Sponsors")]
 DESC = "Heart of Oklahoma Corvette Club (HOCC): a not-for-profit Oklahoma Corvette club. Events, the Height of Summer Corvette Show, photos, for sale listings and membership."
 
@@ -62,6 +63,7 @@ FOOTER = '''<footer class="site-footer">
           <li><a href="charities.html">Charities &amp; Sponsors</a></li>
           <li><a href="for-sale.html">For Sale</a></li>
           <li><a href="apparel.html">Apparel</a></li>
+          <li><a href="members.html">Members Only</a></li>
         </ul>
       </div>
     </div>
@@ -452,6 +454,111 @@ page("thanks-registration.html", "Registration", "thanks-reg", "", '<div class="
   <section><div class="wrap narrow" id="tr-pay"></div>
   <div class="wrap narrow"><p><a class="btn dark" href="car-show.html">Back to the car show page</a></p></div></section>
 ''')
+
+# Members Only page. Accounts and private content come from the HOCC members API (members.js); nothing private is in this file.
+MEM_FIELD = lambda i, lab, typ, ac, extra="": f'<div class="field"><label for="{i}">{lab}</label><input id="{i}" type="{typ}" autocomplete="{ac}"{extra}></div>'
+MEM_PW = lambda i, lab, ac: f'<div class="field"><label for="{i}">{lab}</label><div class="pw-row"><input id="{i}" type="password" autocomplete="{ac}" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn light-o pw-toggle" type="button" data-for="{i}" aria-pressed="false">Show</button></div></div>'
+MEM_EMAIL = ' inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false"'
+MEM_CODE = ' inputmode="numeric" pattern="[0-9]*" maxlength="6" class="code-input"'
+page("members.html", "Members Only", "members", "members.html", '<div class="page-title"><div class="wrap"><h1>Members Only</h1><p>For club members: the members-only merch shop, meeting minutes and newsletters.</p></div></div>' + f"""
+  <section id="mem-auth">
+    <div class="wrap narrow">
+      <div class="mem-tabs" role="tablist">
+        <button class="mem-tab" type="button" role="tab" id="tab-signin" aria-controls="pane-signin" aria-selected="true">Sign In</button>
+        <button class="mem-tab" type="button" role="tab" id="tab-signup" aria-controls="pane-signup" aria-selected="false">First Time? Create Account</button>
+      </div>
+      <p class="mem-msg" id="mem-ok" role="status" hidden></p>
+      <p class="mem-err" id="mem-err" role="alert" hidden></p>
+
+      <div class="card mem-card" id="pane-signin" role="tabpanel" aria-labelledby="tab-signin">
+        <form id="f-signin" novalidate>
+          <h2>Sign In</h2>
+          {MEM_FIELD('si-email', 'Your email', 'email', 'username', MEM_EMAIL)}
+          {MEM_PW('si-pw', 'Your password', 'current-password')}
+          <button class="btn gold big" type="submit">Sign In</button>
+        </form>
+        <p class="mem-links"><button class="linkish" type="button" id="go-forgot">Forgot password?</button></p>
+        <p class="mem-first">First time here? <button class="linkish" type="button" id="go-signup">Create your member account</button></p>
+      </div>
+
+      <div class="card mem-card" id="pane-forgot" hidden>
+        <form id="f-forgot1" novalidate>
+          <h2>Forgot your password?</h2>
+          <p class="mem-lead">Type the email you signed up with. We will email you a 6-number code.</p>
+          {MEM_FIELD('fp-email', 'Your email', 'email', 'username', MEM_EMAIL)}
+          <button class="btn gold big" type="submit">Email me a code</button>
+        </form>
+        <form id="f-forgot2" novalidate hidden>
+          <h2>Choose a new password</h2>
+          <p class="mem-lead">Check your email for a message from the Heart of Oklahoma Corvette Club. Type the 6 numbers below.</p>
+          {MEM_FIELD('fp-code', 'The 6-number code', 'text', 'one-time-code', MEM_CODE)}
+          {MEM_PW('fp-pw', 'Your new password (at least 8 letters or numbers)', 'new-password')}
+          <button class="btn gold big" type="submit">Save my new password</button>
+        </form>
+        <p class="mem-links"><button class="linkish" type="button" data-back>Back to Sign In</button></p>
+      </div>
+
+      <div class="card mem-card" id="pane-signup" role="tabpanel" aria-labelledby="tab-signup" hidden>
+        <ol class="steps" aria-label="Steps"><li data-step="1">Club password</li><li data-step="2">Your details</li><li data-step="3">Email code</li></ol>
+        <form id="f-step1" novalidate>
+          <h2>Step 1: Club password</h2>
+          <p class="mem-lead">Type the one-time club password. The club gives this to members. If you do not have it, email the club.</p>
+          {MEM_PW('su-code', 'Club password', 'off')}
+          <button class="btn gold big" type="submit">Next</button>
+        </form>
+        <form id="f-step2" novalidate hidden>
+          <h2>Step 2: Your details</h2>
+          <p class="mem-lead">Type your name and email, and choose a password you will remember.</p>
+          {MEM_FIELD('su-name', 'Your name', 'text', 'name')}
+          {MEM_FIELD('su-email', 'Your email', 'email', 'email', MEM_EMAIL)}
+          {MEM_PW('su-pw', 'Choose a password (at least 8 letters or numbers)', 'new-password')}
+          <button class="btn gold big" type="submit">Create my account</button>
+          <p class="mem-links"><button class="linkish" type="button" data-step-back="1">Back</button></p>
+        </form>
+        <form id="f-step3" novalidate hidden>
+          <h2>Step 3: Check your email</h2>
+          <p class="mem-lead">We just emailed a 6-number code to <strong id="su-sent-to"></strong>. Type it below. (If you do not see it, check your Junk or Spam folder.)</p>
+          {MEM_FIELD('su-vcode', 'The 6-number code', 'text', 'one-time-code', MEM_CODE)}
+          <button class="btn gold big" type="submit">Finish and sign in</button>
+          <p class="mem-links"><button class="linkish" type="button" id="su-resend">Email me a new code</button></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <div id="mem-content" hidden>
+    <section>
+      <div class="wrap">
+        <p class="mem-bar"><span id="mem-welcome">Welcome, club member!</span> <button class="btn light-o" type="button" id="mem-out">Sign Out</button></p>
+        <h2>Members-Only Merch Shop</h2>
+        <div id="mem-merch"></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="wrap narrow">
+        <h2>Club Meeting Minutes</h2>
+        <div id="mem-minutes"></div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap narrow">
+        <h2>Club Newsletters</h2>
+        <div id="mem-news"></div>
+      </div>
+    </section>
+  </div>
+""")
+_m = open("members.html").read()
+_m = _m.replace('<meta name="viewport" content="width=device-width, initial-scale=1">', '<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex, nofollow">', 1)
+_m = _m.replace('<script src="site.js', '<script src="members.js?v=' + VER + '" defer></script>\n<script src="site.js', 1)
+open("members.html", "w").write(_m)
+import os
+def redirect(path, target, title):
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    open(path, "w").write(f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{title}</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={target}"><link rel="canonical" href="{target}"><script>location.replace("{target}");</script></head><body><p><a href="{target}">Go to the Members Only page</a></p></body></html>\n')
+redirect("members/index.html", "../members.html", "Members Only")
+redirect("members-sign-up-block-page.html", "members.html#signup", "Members Only")
+redirect("members-sign-up-block-page/index.html", "../members.html#signup", "Members Only")
 
 open("car-show-2026.html", "w").write('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Car Show</title><meta http-equiv="refresh" content="0; url=car-show.html"><link rel="canonical" href="car-show.html"></head><body><p><a href="car-show.html">Go to the car show page</a></p></body></html>\n')
 open("404.html", "w").write(head("Page not found") + '<body data-page="404">\n' + header("") + '\n<main id="main">' + title_block("Oops", "That page is not here") + '<section><div class="wrap"><p><a class="btn dark" href="index.html">Go to the home page</a></p></div></section></main>\n' + FOOTER.replace('__VER__', VER))

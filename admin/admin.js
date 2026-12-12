@@ -4,7 +4,8 @@
   var CFG = window.HOCC_ADMIN_CONFIG, SCHEMA = window.HOCC_SCHEMA;
   var API = 'https://api.github.com/repos/' + CFG.owner + '/' + CFG.repo + '/contents/';
   var app = document.getElementById('app');
-  var ADMIN_VERSION = '2026-11-23-v3-register';
+  var ADMIN_VERSION = '2026-12-11-v4-members';
+  var MAPI = 'https://hocc-members-api.vercel.app/api/';
   // Default website helper (used if Contact info > helper phone is empty)
   var HELP_NAME = 'Hayden', HELP_PHONE = '(918) 916-3902';
   function telHref(p) { var d = String(p).replace(/[^0-9]/g, ''); if (d.length === 10) d = '1' + d; return 'tel:+' + d; }
@@ -17,7 +18,7 @@
     span.appendChild(a); span.appendChild(document.createTextNode('.'));
     return span;
   }
-  var S = { token: null, email: null, data: null, sha: null, work: null, section: null, dirty: false };
+  var S = { api: null, src: null, token: null, email: null, data: null, sha: null, work: null, section: null, dirty: false };
 
   /* ---------- small helpers ---------- */
   function h(tag, attrs, kids) {
@@ -122,7 +123,8 @@
     var form = h('form', { class: 'card login', onsubmit: function (e) {
       e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Checking…';
       var em = email.value.replace(/\s+/g, '').toLowerCase();
-      loadLoginFile().then(function (lf) {
+      (em.indexOf('@') > 0 ? emailLogin(em, pw.value) : loadLoginFile()).then(function (lf) {
+        if (lf && lf.emailOk) return lf.emailOk;
         var users = (lf && lf.users) || [];
         if (!users.length) throw { notOn: true };
         var u = users.filter(function (x) { return String(x.email).trim().toLowerCase() === em; })[0];
@@ -135,8 +137,7 @@
         }).catch(function () { throw { bad: true }; });
       }).then(function (token) {
         S.token = token; S.email = em;
-        sessionStorage.setItem('hocc_admin', JSON.stringify({ t: token, e: em }));
-        return start();
+        return (S.src === 'email' ? Promise.resolve() : ghSession(token, em)).then(function () { saveSession(); return start(); });
       }).catch(function (x) {
         tries++;
         return sleep(Math.min(tries * 700, 5000)).then(function () {
@@ -150,9 +151,11 @@
       h('img', { src: '../images/1b97d2c0-HOCC-Logo.png', alt: '', class: 'login-logo' }),
       h('h1', { text: 'Website admin' }),
       h('p', { text: 'Log in to change the club website.' }),
-      h('label', { for: 'email', text: 'Username' }), email,
+      h('label', { for: 'email', text: 'Username or email' }), email,
       h('label', { for: 'pw', text: 'Password' }), pw, show, err, btn,
-      h('p', { class: 'small' }, [helpLine('Forgot your password? ')])
+      h('p', { class: 'small' }, [helpLine('Forgot your password? ')]),
+      h('button', { class: 'btn blue', type: 'button', onclick: function () { setupScreen(); } }, ['First time? Set up your admin password']),
+      h('p', { class: 'small', text: 'Officers who were invited by email: tap the blue button. Forgot your email password? Tap it too.' })
     ]);
     app.appendChild(form);
     app.appendChild(h('p', { class: 'ver', text: 'Admin version ' + ADMIN_VERSION }));
@@ -207,12 +210,13 @@
         h('span', { class: 'ico', 'aria-hidden': 'true', text: sec.icon }), h('span', { class: 'tt', text: sec.title }), badgeFor(sec),
         n ? h('span', { class: 'badge need', text: 'Needs info' }) : null]));
     });
+    grid.appendChild(h('button', { class: 'tile', type: 'button', onclick: membersScreen }, [h('span', { class: 'ico', 'aria-hidden': 'true', text: '🔒' }), h('span', { class: 'tt', text: 'Members Only' })]));
     grid.appendChild(h('button', { class: 'tile', type: 'button', onclick: settings }, [h('span', { class: 'ico', 'aria-hidden': 'true', text: '⚙️' }), h('span', { class: 'tt', text: 'Password & editors' })]));
     app.appendChild(grid);
     app.appendChild(h('p', { class: 'center' }, [h('button', { class: 'btn plain', type: 'button', onclick: function () { logout(); loginScreen('You are logged out.'); } }, ['Log out'])]));
     window.scrollTo(0, 0);
   }
-  function logout() { sessionStorage.removeItem('hocc_admin'); S.token = null; S.data = null; }
+  function logout() { sessionStorage.removeItem('hocc_admin'); S.token = null; S.data = null; S.api = null; S.src = null; }
 
   /* ---------- editor ---------- */
   function leave(go) {
@@ -497,6 +501,7 @@
   function settings() {
     app.innerHTML = '';
     app.appendChild(topbar('⚙️ Password & editors', home));
+    if (S.src === 'email') app.appendChild(h('p', { class: 'card help', text: 'You logged in with your email. To change your email password: log out, then tap "First time? Set up your admin password". To invite another officer by email, open Members Only.' }));
     var p1 = h('input', { type: 'password', id: 'np1', autocomplete: 'new-password' }), p2 = h('input', { type: 'password', id: 'np2', autocomplete: 'new-password' });
     var msg1 = h('p', { class: 'err', role: 'alert' });
     app.appendChild(h('div', { class: 'card' }, [
@@ -562,6 +567,196 @@
     window.scrollTo(0, 0);
   }
 
+  /* ---------- members-only accounts (HOCC members API) ---------- */
+  function mapi(path, method, body) {
+    var o = { method: method || 'GET', headers: {} };
+    if (S.api) o.headers.Authorization = 'Bearer ' + S.api;
+    if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+    return fetch(MAPI + path, o).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { var e = new Error(j.error || 'Something went wrong. Please try again.'); e.status = r.status; e.api = true; throw e; }
+        return j;
+      });
+    }, function () { var e = new Error('Could not connect. Check your internet and try again.'); e.api = true; throw e; });
+  }
+  function saveSession() { try { sessionStorage.setItem('hocc_admin', JSON.stringify({ t: S.token, e: S.email, a: S.api, s: S.src })); } catch (e) {} }
+  function ghSession(token, user) {
+    return mapi('admin/session-from-github', 'POST', { githubToken: token, username: user }).then(function (r) { S.api = r.token; S.src = 'gh'; }).catch(function () { S.api = null; S.src = 'gh'; });
+  }
+  function emailLogin(email, password) {
+    return mapi('admin/login', 'POST', { email: email, password: password }).then(function (r) {
+      S.api = r.token; S.src = 'email'; return { emailOk: r.githubToken };
+    }).catch(function (e) { if (e.status === 401 || e.status === 429) throw { bad: true }; throw e; });
+  }
+  function setupScreen() {
+    app.innerHTML = '';
+    var em = h('input', { id: 'su-em', type: 'email', autocomplete: 'username', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' });
+    var code = h('input', { id: 'su-code', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6' });
+    var p1 = h('input', { id: 'su-p1', type: 'password', autocomplete: 'new-password' });
+    var err = h('p', { class: 'err', role: 'alert' });
+    var part2 = h('div', { hidden: true }, [
+      h('p', { class: 'big', text: 'Check your email for a 6-number code from the Heart of Oklahoma Corvette Club (look in Junk too).' }),
+      h('label', { for: 'su-code', text: 'The 6-number code' }), code,
+      h('label', { for: 'su-p1', text: 'Choose your password (at least 8 letters or numbers)' }), p1,
+      h('label', { class: 'check-row' }, [h('input', { type: 'checkbox', onchange: function (e) { p1.type = e.target.checked ? 'text' : 'password'; } }), ' Show my password']),
+      h('button', { class: 'btn go huge', type: 'button', onclick: function (e) {
+        var b = e.target; err.textContent = '';
+        if (p1.value.length < 8) { err.textContent = 'Please use at least 8 letters or numbers.'; return; }
+        b.disabled = true; b.textContent = 'Saving…';
+        mapi('admin/setup-password', 'POST', { email: em.value.trim(), code: code.value, password: p1.value }).then(function (r) {
+          S.api = r.token; S.src = 'email'; S.token = r.githubToken; S.email = r.email; saveSession(); toast('Your password is set. Welcome!'); return start();
+        }).catch(function (x) { b.disabled = false; b.textContent = 'Save my password and log in'; err.textContent = x.message; });
+      } }, ['Save my password and log in'])]);
+    var sendBtn = h('button', { class: 'btn go huge', type: 'button', onclick: function () {
+      err.textContent = '';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim())) { err.textContent = 'Please type your email address.'; return; }
+      sendBtn.disabled = true; sendBtn.textContent = 'Sending…';
+      mapi('admin/request-code', 'POST', { email: em.value.trim() }).then(function () {
+        sendBtn.hidden = true; part2.hidden = false; code.focus();
+      }).catch(function (x) { err.textContent = x.message; }).then(function () { sendBtn.disabled = false; sendBtn.textContent = 'Email me a code'; });
+    } }, ['Email me a code']);
+    app.appendChild(h('div', { class: 'card login' }, [
+      h('img', { src: '../images/1b97d2c0-HOCC-Logo.png', alt: '', class: 'login-logo' }),
+      h('h1', { text: 'Set up your admin password' }),
+      h('p', { text: 'Type the email address the club added you with. We will email you a 6-number code. (If your email was not added yet, ask a club officer to invite you.)' }),
+      h('label', { for: 'su-em', text: 'Your email' }), em, sendBtn, part2, err,
+      h('p', {}, [h('button', { class: 'btn plain', type: 'button', onclick: function () { loginScreen(); } }, ['← Back to log in'])])
+    ]));
+    em.focus();
+  }
+  function needApi() {
+    if (S.api) return Promise.resolve();
+    return ghSession(S.token, S.email).then(function () { saveSession(); if (!S.api) throw new Error('Could not open Members Only. Log out and log in again.'); });
+  }
+  function apiErr(e) { if (e && e.status === 401) return 'Please log out and log in again.'; return (e && e.message) || 'Something went wrong.'; }
+  function readFileB64(file) { return file.arrayBuffer().then(function (b) { return bytesToB64(new Uint8Array(b)); }); }
+  function uploadMemberFile(file) {
+    if (file.size <= 3 * 1024 * 1024) {
+      return readFileB64(file).then(function (data) { return mapi('admin/upload-file', 'POST', { name: file.name, type: file.type || '', data: data }); })
+        .then(function (r) { return { fileId: r.fileId, fileName: r.fileName, link: '' }; });
+    }
+    // big files go to the website's files folder (not listed anywhere, but not secret)
+    var ext = (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '');
+    var path = 'files/members/' + Math.random().toString(36).slice(2, 12) + '-' + safeName(file.name) + '.' + ext;
+    return readFileB64(file).then(function (b64) { return writeFile(path, b64, 'Members file upload (admin)'); })
+      .then(function () { return { fileId: '', fileName: file.name, link: 'https://hocc.club/' + path }; });
+  }
+  function membersScreen() {
+    app.innerHTML = '';
+    app.appendChild(topbar('🔒 Members Only', home));
+    var box = h('div', {}, [h('p', { class: 'card center big', text: 'Loading…' })]);
+    app.appendChild(box);
+    needApi().then(function () { return mapi('admin/members-content'); }).then(function (c) { paintMembers(box, c); })
+      .catch(function (e) { box.innerHTML = ''; box.appendChild(h('div', { class: 'card' }, [h('p', { class: 'err', text: apiErr(e) }), h('button', { class: 'btn go', type: 'button', onclick: membersScreen }, ['Try again'])])); });
+    window.scrollTo(0, 0);
+  }
+  function paintMembers(box, c) {
+    box.innerHTML = '';
+    box.appendChild(h('p', { class: 'card help', text: 'This is the private Members Only page at hocc.club/members. Members make their own account with the club sign-up password. Changes here show right away.' }));
+    function inp(id, label, val, type) { var i = h('input', { id: id, type: type || 'text', value: val || '' }); return [h('label', { for: id, text: label }), i]; }
+    function saveBtn(label, getBody, after) {
+      return h('button', { class: 'btn go', type: 'button', onclick: function (e) {
+        var b = e.target; b.disabled = true;
+        mapi('admin/members-content', 'PUT', getBody()).then(function (r) { c = r; toast('Saved.'); if (after) after(r); }).catch(function (x) { toast(apiErr(x), 'err'); }).then(function () { b.disabled = false; });
+      } }, [label]);
+    }
+    // merch shop
+    var mu = inp('m-url', 'Shop link (starts with https://)', c.merchShopUrl, 'url'), ml = inp('m-lab', 'Button words', c.merchShopLabel), mn = inp('m-note', 'Short note above the button (optional)', c.merchShopNote);
+    box.appendChild(h('div', { class: 'card' }, [h('h2', { text: '🛍 Members-Only Merch Shop' })].concat(mu, ml, mn, [
+      saveBtn('💾 Save shop link', function () { return { merchShopUrl: mu[1].value.trim(), merchShopLabel: ml[1].value, merchShopNote: mn[1].value }; })])));
+    // sign-up password
+    var sc = inp('m-code', 'Club sign-up password', c.signupCode);
+    box.appendChild(h('div', { class: 'card' }, [h('h2', { text: '🔑 Club sign-up password' }),
+      h('p', { class: 'hint', text: 'New members type this once to make their account. Give it only to club members. Changing it does not sign anyone out.' })].concat(sc, [
+      saveBtn('💾 Save sign-up password', function () { return { signupCode: sc[1].value.trim() }; })])));
+    // documents
+    [['minutes', '📝 Club Meeting Minutes', 'Add meeting minutes'], ['newsletters', '📰 Club Newsletters', 'Add a newsletter']].forEach(function (d) {
+      var key = d[0], arr = (c[key] || []).slice(), listBox = h('div');
+      function paint() {
+        listBox.innerHTML = '';
+        if (!arr.length) listBox.appendChild(h('p', { class: 'hint', text: 'Nothing here yet.' }));
+        arr.forEach(function (it, i) {
+          var id = key + i;
+          var t = h('input', { id: id + 't', type: 'text', value: it.title || '', oninput: function (e) { it.title = e.target.value; } });
+          var dt = h('input', { id: id + 'd', type: 'date', value: it.date || '', oninput: function (e) { it.date = e.target.value; } });
+          var sm = h('textarea', { id: id + 's', rows: 2, oninput: function (e) { it.summary = e.target.value; } }, [it.summary || '']);
+          var lk = h('input', { id: id + 'l', type: 'url', placeholder: 'https://…', value: it.fileId ? '' : (it.link || ''), oninput: function (e) { it.link = e.target.value.trim(); it.fileId = ''; it.fileName = ''; } });
+          var cur = h('p', { class: 'hint', text: it.fileId || it.link ? 'Current file: ' + (it.fileName || it.link) : 'No file yet' });
+          var fid = id + 'f';
+          var fin = h('input', { type: 'file', accept: '.pdf,.doc,.docx,image/*', class: 'visually-hidden', id: fid, onchange: function (e) {
+            var file = e.target.files[0]; if (!file) return;
+            if (file.size > 20 * 1024 * 1024) { toast('That file is too big (over 20 MB).', 'err'); return; }
+            var b = busy('Uploading file… please wait');
+            uploadMemberFile(file).then(function (r) { it.fileId = r.fileId; it.fileName = r.fileName; it.link = r.link; b.done(); paint(); toast('File added. Remember to tap Save.'); })
+              .catch(function (x) { b.done(); toast(x && x.api ? apiErr(x) : 'Could not upload the file. Check your internet and try again.', 'err'); });
+            e.target.value = '';
+          } });
+          listBox.appendChild(h('details', { class: 'card', open: !it.title ? true : null }, [
+            h('summary', { text: (it.date ? it.date + ' — ' : '') + (it.title || 'New item (no title yet)') }),
+            h('label', { for: id + 't', text: 'Title (for example: March 2026 meeting)' }), t,
+            h('label', { for: id + 'd', text: 'Date' }), dt,
+            h('label', { for: id + 's', text: 'Short note (optional)' }), sm,
+            h('span', { class: 'lab', text: 'File (PDF or Word)' }), cur, h('label', { for: fid, class: 'btn blue' }, ['📄 Choose a file']), fin,
+            h('label', { for: id + 'l', text: 'Or paste a link to the file (optional)' }), lk,
+            h('p', {}, [h('button', { class: 'btn danger small', type: 'button', onclick: function () {
+              confirmBox('Remove "' + (it.title || 'this item') + '"?', 'Yes, remove it').then(function (ok) { if (ok) { arr.splice(i, 1); paint(); toast('Removed. Remember to tap Save.'); } });
+            } }, ['🗑 Remove'])])]));
+        });
+      }
+      paint();
+      var body = {};
+      box.appendChild(h('div', { class: 'card' }, [h('h2', { text: d[1] }), h('p', { class: 'hint', text: 'Newest ones show first on the Members Only page.' }), listBox,
+        h('p', {}, [h('button', { class: 'btn blue', type: 'button', onclick: function () { arr.unshift({ title: '', date: new Date().toISOString().slice(0, 10), summary: '', fileId: '', fileName: '', link: '' }); paint(); } }, ['➕ ' + d[2]])]),
+        saveBtn('💾 Save ' + (key === 'minutes' ? 'meeting minutes' : 'newsletters'), function () { body = {}; body[key] = arr; return body; }, function (r) { arr = (r[key] || []).slice(); paint(); })]));
+    });
+    // member accounts
+    var memBox = h('div', {}, [h('p', { class: 'hint', text: 'Loading…' })]);
+    function paintMembersList() {
+      mapi('admin/members').then(function (r) {
+        memBox.innerHTML = '';
+        if (!r.members.length) memBox.appendChild(h('p', { class: 'hint', text: 'No member accounts yet.' }));
+        else memBox.appendChild(h('p', { class: 'hint', text: r.members.length + ' member account' + (r.members.length === 1 ? '' : 's') + '.' }));
+        r.members.forEach(function (m) {
+          memBox.appendChild(h('div', { class: 'user-row' }, [h('span', { text: m.name + ' — ' + m.email + (m.joined ? ' (joined ' + String(m.joined).slice(0, 10) + ')' : '') }),
+            h('button', { class: 'btn danger small', type: 'button', onclick: function () {
+              confirmBox('Remove ' + m.name + '? They will not be able to see the Members Only page.', 'Yes, remove').then(function (ok) {
+                if (ok) mapi('admin/members?email=' + encodeURIComponent(m.email), 'DELETE').then(function () { toast('Removed.'); paintMembersList(); }).catch(function (x) { toast(apiErr(x), 'err'); });
+              });
+            } }, ['Remove'])]));
+        });
+      }).catch(function (x) { memBox.innerHTML = ''; memBox.appendChild(h('p', { class: 'err', text: apiErr(x) })); });
+    }
+    box.appendChild(h('div', { class: 'card' }, [h('h2', { text: '👥 Member accounts' }), memBox]));
+    paintMembersList();
+    // editors by email
+    var edBox = h('div'), ie = h('input', { id: 'inv-em', type: 'email', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' });
+    function paintEditors() {
+      mapi('admin/editors').then(function (r) {
+        edBox.innerHTML = '';
+        if (!r.editors.length) edBox.appendChild(h('p', { class: 'hint', text: 'No officers have email logins yet.' }));
+        r.editors.forEach(function (ed) {
+          var me = ed.email === r.me;
+          edBox.appendChild(h('div', { class: 'user-row' }, [h('span', { text: ed.email + (me ? ' (you)' : '') + (ed.ready ? '' : ' — invited, password not set yet') }),
+            me ? null : h('button', { class: 'btn danger small', type: 'button', onclick: function () {
+              confirmBox('Remove ' + ed.email + '? They will not be able to log in to the admin.', 'Yes, remove').then(function (ok) {
+                if (ok) mapi('admin/editors?email=' + encodeURIComponent(ed.email), 'DELETE').then(function () { toast('Removed.'); paintEditors(); }).catch(function (x) { toast(apiErr(x), 'err'); });
+              });
+            } }, ['Remove'])]));
+        });
+      }).catch(function (x) { edBox.innerHTML = ''; edBox.appendChild(h('p', { class: 'err', text: apiErr(x) })); });
+    }
+    box.appendChild(h('div', { class: 'card' }, [h('h2', { text: '✉️ Officers who log in with email' }),
+      h('p', { class: 'hint', text: 'Invite an officer: they get an email with a 6-number code, then make their own password at hocc.club/admin. They can change the whole website and Members Only.' }),
+      edBox, h('label', { for: 'inv-em', text: 'Officer\'s email' }), ie,
+      h('button', { class: 'btn blue', type: 'button', onclick: function (e) {
+        var b = e.target, v = ie.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { toast('Please type their email address.', 'err'); return; }
+        b.disabled = true;
+        mapi('admin/invite-editor', 'POST', { email: v }).then(function () { ie.value = ''; toast('Invite sent to ' + v + '.'); paintEditors(); }).catch(function (x) { toast(apiErr(x), 'err'); }).then(function () { b.disabled = false; });
+      } }, ['✉️ Send invite'])]));
+    paintEditors();
+  }
+
   /* ---------- boot ---------- */
   window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
   // clear anything left over from older versions of the admin (or the old preview site)
@@ -574,6 +769,6 @@
   }
   var saved = null;
   try { saved = JSON.parse(sessionStorage.getItem('hocc_admin') || 'null'); } catch (e) { saved = null; }
-  if (saved && saved.t) { S.token = saved.t; S.email = saved.e; start(); } else loginScreen();
+  if (saved && saved.t) { S.token = saved.t; S.email = saved.e; S.api = saved.a || null; S.src = saved.s || null; start(); } else loginScreen();
   window.HOCC_ADMIN_TEST = { encryptToken: encryptToken, decryptToken: decryptToken };
 })();
