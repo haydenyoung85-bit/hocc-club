@@ -517,24 +517,7 @@
  },
  "charities": {
   "intro": "The members of HOCC are willing to support those in need, assist with charitable events and support our local schools and other community activities.",
-  "items": [
-   {
-    "name": "Autism Oklahoma",
-    "logo": "images/41d8273c-Autism-Okla.png",
-    "text": "AutismOklahoma had grassroots beginnings in 2002 when families began meeting together to help problem solve family challenges. We create opportunities and engage families to help their own family and a few more. Our programs are FREE or NEARLY FREE and are funded by donations. 95 cents of every dollar donated is used to fund programs in Oklahoma. 501(c)3",
-    "address": "7725 W Reno Ave\nOklahoma City, OK 73127\n(405) 355-2525",
-    "link": "",
-    "show": true
-   },
-   {
-    "name": "Sgt. Miles Tarron Foundation",
-    "logo": "images/68ee1f8b-Sgt-Miles-Tarron-Foundation-Logo.png",
-    "text": "The Sergeant Miles Tarron Foundation serves so many in their community of McAlester, OK. It all began when Reed Marcum realized some of his classmates didn’t have some of the basic things they needed for school. He started by filling bags with pencils, erasers and other school supplies. This project grew into filling backpacks with school supplies and giving them away to kids in the community. The next phase began with giving away hats and gloves to those that didn’t have any for the winter. This project grew into the largest community toy giveaway in the McAlester area. To date, they have given away over 70,000 toys and there is no sign of slowing down. The Foundation also has a side that honors Veterans with a Field of Honor that consist of flags (made in the USA) and tags for all the Veterans being honored. There is also a scholarship program for high school seniors that includes writing an essay about “What Veterans Mean to Me”. This amazing Foundation has such a tremendous impact in and around the McAlester community doing so many different things for those in need. These different projects began as simple 4-H ideas that were fueled by the passion of those that saw a need and followed their hearts.",
-    "address": "McAlester, OK",
-    "link": "",
-    "show": true
-   }
-  ]
+  "items": []
  },
  "membership": {
   "intro": "Single membership $40. Family membership $50.",
