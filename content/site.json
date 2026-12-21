@@ -142,6 +142,17 @@
     "details": "This is for the Gents of HOCC only.",
     "photo": "",
     "show": true
+   },
+   {
+    "title": "HOCC Tech Day, hosted by Finley's Auto Detailing",
+    "start": "2027-03-13",
+    "end": "",
+    "time": "8:30am - 4:30pm",
+    "place": "The Finley's Home",
+    "address": "17118 N County Road 3197, Pauls Valley, OK 73075",
+    "details": "This is a hands on training event so dress accordingly.  We will cover exterior, interior, engine compartment, wheel and wheel well detailing.  Attendees will have the opportunity to try their hand at paint correction and ceramic coating.  Lunch will be at Punkin's BBQ & Catfish in Pauls Valley.",
+    "photo": "",
+    "show": true
    }
   ],
   "meetings": [
