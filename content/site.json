@@ -120,18 +120,7 @@
  },
  "events": {
   "intro": "Membership is required for club sponsored events.",
-  "items": [
-   {
-    "title": "HOCC Christmas Party",
-    "start": "2026-12-12",
-    "end": "",
-    "time": "5:00 pm – 8:00 pm",
-    "place": "South Lakes Event Center",
-    "address": "4302 SW 119th St, OKC, OK 73173",
-    "details": "",
-    "show": true
-   }
-  ],
+  "items": [],
   "meetings": [
    {
     "name": "Sonny's Café",
