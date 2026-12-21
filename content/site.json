@@ -164,6 +164,17 @@
     "details": "Indoor Car Show",
     "photo": "",
     "show": true
+   },
+   {
+    "title": "HOCC Membership Supports LSCC & The Corvette Classic",
+    "start": "2027-05-14",
+    "end": "2027-05-16",
+    "time": "10:00am",
+    "place": "Sheraton McKinney Hotel",
+    "address": "1900 Gateway Blvd, McKinney, TX 75070",
+    "details": "Car Show",
+    "photo": "",
+    "show": true
    }
   ],
   "meetings": [
