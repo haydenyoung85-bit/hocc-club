@@ -120,7 +120,19 @@
  },
  "events": {
   "intro": "Membership is required for club sponsored events.",
-  "items": [],
+  "items": [
+   {
+    "title": "HOCC 2027 Friendship Social",
+    "start": "2027-01-09",
+    "end": "",
+    "time": "11:00 am - 12:30pm",
+    "place": "Punkins BBQ & Catfish",
+    "address": "1911 W Grant Ave, Pauls Valley, OK 73075",
+    "details": "",
+    "photo": "",
+    "show": true
+   }
+  ],
   "meetings": [
    {
     "name": "Sonny's Café",
