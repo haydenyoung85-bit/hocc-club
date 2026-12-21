@@ -131,6 +131,17 @@
     "details": "",
     "photo": "",
     "show": true
+   },
+   {
+    "title": "Gents of HOCC Brunch",
+    "start": "2027-01-30",
+    "end": "",
+    "time": "10:00am - 11:30am",
+    "place": "Sonny's Cafe",
+    "address": "2406 Weedn, Purcell, OK 73080",
+    "details": "This is for the Gents of HOCC only.",
+    "photo": "",
+    "show": true
    }
   ],
   "meetings": [
