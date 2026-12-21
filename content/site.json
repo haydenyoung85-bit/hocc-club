@@ -175,6 +175,17 @@
     "details": "Car Show",
     "photo": "",
     "show": true
+   },
+   {
+    "title": "1st on the 1st Corvette Show",
+    "start": "2027-01-01",
+    "end": "",
+    "time": "10:00am",
+    "place": "Corky's",
+    "address": "3520 Grapevine Mills Blvd N, Grapevine, TX 76051",
+    "details": "",
+    "photo": "",
+    "show": true
    }
   ],
   "meetings": [
