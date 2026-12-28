@@ -56,15 +56,55 @@
   }
   function absUrl(file) { return new URL(file, location.href).href; }
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  function parseDate(s) { var p = String(s || '').split('-'); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : null; }
+  function pad2(n) { n = String(n); return n.length < 2 ? '0' + n : n; }
+  function ymd(y, m, d) {
+    y = String(y || ''); m = pad2(m); d = pad2(d);
+    if (!/^\d{4}$/.test(y) || !/^\d{2}$/.test(m) || !/^\d{2}$/.test(d)) return '';
+    if (+m < 1 || +m > 12 || +d < 1 || +d > 31) return '';
+    return y + '-' + m + '-' + d;
+  }
+  // Accept YYYY-MM-DD, ISO datetimes, and M/D/YYYY so a typed date cannot stick around as "upcoming"
+  function normDate(s) {
+    s = String(s || '').trim();
+    if (!s) return '';
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+    if (m) return ymd(m[1], m[2], m[3]);
+    m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(s);
+    if (m) return ymd(m[3], m[1], m[2]);
+    return '';
+  }
+  // Local calendar date from YYYY-MM-DD. Never use Date.parse / new Date('YYYY-MM-DD') — those are UTC and slip a day in US time.
+  function parseDate(s) {
+    var n = normDate(s); if (!n) return null;
+    var p = n.split('-');
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
   // "Today" in Oklahoma (Central time), no matter where the visitor is
   function todayStr() {
-    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
-    catch (e) { var n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); }
+    try {
+      if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+        var q = new URLSearchParams(location.search).get('hoccToday');
+        if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) return q;
+      }
+    } catch (e) {}
+    try {
+      var parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+      var map = {};
+      parts.forEach(function (p) { map[p.type] = p.value; });
+      var s = ymd(map.year, map.month, map.day);
+      if (s) return s;
+    } catch (e) {}
+    var n = new Date();
+    return n.getFullYear() + '-' + pad2(n.getMonth() + 1) + '-' + pad2(n.getDate());
   }
   function today() { return parseDate(todayStr()); }
-  function isPast(dateStr) { return /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || '')) && String(dateStr) < todayStr(); }
-  function eventLast(e) { return e.end || e.start || ''; }
+  function isPast(dateStr) { var d = normDate(dateStr); return !!d && d < todayStr(); }
+  function eventLast(e) { return normDate(e && e.end) || normDate(e && e.start) || ''; }
+  function formAction() {
+    var id = String(get('settings.formSubmit') || '').trim();
+    if (/^[a-f0-9]{32}$/i.test(id)) return 'https://formsubmit.co/' + id;
+    return 'https://formsubmit.co/' + get('settings.email');
+  }
 
   /* ---------- shared bits: header button, footer, bindings ---------- */
   function bindings() {
@@ -103,7 +143,7 @@
   }
   function upcoming() {
     return shown(get('events.items')).filter(function (e) { return !isPast(eventLast(e)); })
-      .sort(function (a, b) { return String(a.start || '9999').localeCompare(String(b.start || '9999')); });
+      .sort(function (a, b) { return String(normDate(a.start) || '9999').localeCompare(String(normDate(b.start) || '9999')); });
   }
   function pastEvents() {
     return shown(get('events.items')).filter(function (e) { return isPast(eventLast(e)); })
@@ -204,7 +244,7 @@
     fill('#contact-intro', esc(D.contact.intro));
     var f = $('#contact-form'); if (f) {
       f.hidden = D.contact.formOn === false;
-      f.action = 'https://formsubmit.co/' + get('settings.email');
+      f.action = formAction();
       f.querySelector('[name=_next]').value = absUrl('thanks-contact.html');
     }
   };
@@ -227,7 +267,7 @@
     document.querySelectorAll('.app-file').forEach(function (el) { var u = safeUrl(m.applicationFile); if (u) el.href = u; else el.hidden = true; });
     fill('#m-photos', photoGrid(m.photos));
     var f = $('#membership-form'); if (f) {
-      f.action = 'https://formsubmit.co/' + get('settings.email');
+      f.action = formAction();
       f.querySelector('[name=_next]').value = absUrl('thanks.html');
     }
   };
@@ -261,7 +301,7 @@
         moreText(para(l.description), 'more-l' + i) + (contact ? '<p class="l-contact">' + contact + '</p>' : '') + '</div></article>';
     }).join('') : '<p class="no-events">Nothing listed right now. Have something to sell? Use the form below.</p>');
     var form = $('#sell-form'); if (form) {
-      form.action = 'https://formsubmit.co/' + get('settings.email');
+      form.action = formAction();
       form.querySelector('[name=_next]').value = absUrl('thanks-for-sale.html');
     }
   };
@@ -330,7 +370,7 @@
       '<p class="spots ' + (full ? 'full' : '') + '"><span class="spots-n">' + (full ? '0' : left) + '</span> of ' + cap + ' spots left</p>' +
       para(full ? r.waitlistText : r.intro) +
       (r.terms ? '<p class="fine-print">' + esc(r.terms) + '</p>' : '') +
-      '<form id="reg-form" method="POST" action="https://formsubmit.co/' + esc(get('settings.email')) + '">' +
+      '<form id="reg-form" method="POST" action="' + esc(formAction()) + '">' +
       '<input type="hidden" name="_subject" value="' + (full ? 'Car show WAITING LIST (website)' : 'Car show REGISTRATION (website)') + '">' +
       '<input type="hidden" name="_template" value="table"><input type="hidden" name="_next" value="">' +
       '<input type="hidden" name="total_due" value=""><input type="text" name="_honey" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">' +
@@ -427,6 +467,14 @@
       if (fn) fn();
       wireMore();
       document.body.classList.add('loaded');
+      fetch('https://hocc-members-api.vercel.app/api/members-status', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (st) {
+          if (!st || st.membersEnabled !== false) return;
+          document.querySelectorAll('a[href="members.html"], a[href$="/members.html"]').forEach(function (a) {
+            var li = a.closest('li'); if (li) li.hidden = true; else a.hidden = true;
+          });
+        }).catch(function () {});
     })
     .catch(function (err) {
       console.error('Could not load site content', err);

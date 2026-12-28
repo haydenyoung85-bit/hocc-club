@@ -45,7 +45,7 @@ the club (through the admin panel) and developers/Claude (through git). Don't br
 - **Look:** keep the hand-made, lively feel (red, white and blue club colors, Plus Jakarta Sans + the Caveat handwritten labels, red underline swashes, flag stripes, tilted photos). **No AI-SaaS look:** no dark-mode glows, no purple/neon gradients, no shimmer, no glassmorphism.
 - **Show registration stays hidden** until the club flips the switch (`registration.enabled` in site.json, "Show Registration" in the admin). Never show registration, the countdown, waitlist or T-shirt pop-up while it's off. Don't change `enabled` yourself unless Hayden says so.
 - **Payments are PayPal (the club's existing account). No Stripe.** Payment buttons are just PayPal links stored in site.json.
-- Forms (membership, contact, for-sale submissions, registration) post to FormSubmit.co → `settings.email`. For Sale submissions are never auto-published; the admin approves them (`status: "approved"`).
+- Forms (membership, contact, for-sale submissions, registration) post to FormSubmit.co using `settings.formSubmit` (the activated form id). The public club email stays in `settings.email`. For Sale submissions are never auto-published; the admin approves them (`status: "approved"`).
 - Membership stays discreet; the top-of-page gold button points to the Car Show page.
 - Admin UI is for a 75-year-old: big text and buttons, plain words. Never show the words JSON, commit, repo, deploy or token in the admin UI.
 - Accessibility: real labels on inputs, alt text, 48px+ tap targets, good contrast.

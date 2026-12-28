@@ -177,7 +177,7 @@
       ] },
     { id: 'contact', icon: '☎️', title: 'Contact info', path: 'settings', help: 'Shows in the footer of every page and on the Contact page.',
       fields: [
-        { key: 'email', label: 'Club email (website forms are sent here)', type: 'email' },
+        { key: 'email', label: 'Club email (shown on the website)', type: 'email' },
         { key: 'phone', label: 'Club phone (leave empty to hide)', type: 'phone', needsInfo: true },
         { key: 'address', label: 'Mailing address', type: 'longtext' },
         { key: 'facebook', label: 'Facebook page link', type: 'url' },
