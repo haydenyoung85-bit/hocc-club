@@ -79,7 +79,9 @@
     var p = n.split('-');
     return new Date(+p[0], +p[1] - 1, +p[2]);
   }
-  // "Today" in Oklahoma (Central time), no matter where the visitor is
+  // "Today" in Oklahoma (Central time), no matter where the visitor is.
+  // formatToParts avoids locale strings such as 12/28/2026, which would break YYYY-MM-DD comparisons
+  // and leave past events (like Christmas) on the Upcoming list.
   function todayStr() {
     try {
       if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
@@ -131,12 +133,14 @@
   function eventRow(e) {
     var s = parseDate(e.start), en = parseDate(e.end);
     var m = s ? MONTHS[s.getMonth()] : '', d = s ? String(s.getDate()) : '';
+    var y = s ? String(s.getFullYear()) : '';
     if (s && en && en > s) {
-      if (en.getMonth() === s.getMonth()) d += '–' + en.getDate();
-      else { d += '–'; m += '/' + MONTHS[en.getMonth()]; d += en.getDate(); }
+      if (en.getMonth() === s.getMonth() && en.getFullYear() === s.getFullYear()) d += '–' + en.getDate();
+      else { d += '–'; m += '/' + MONTHS[en.getMonth()]; d += en.getDate(); y = s.getFullYear() === en.getFullYear() ? y : (s.getFullYear() + '–' + en.getFullYear()); }
     }
     var where = [e.place, e.address].filter(Boolean).join(', ');
-    return '<li class="event"><div class="date"><span class="m">' + esc(m) + '</span><span class="d">' + esc(d) + '</span></div><div>' +
+    return '<li class="event"><div class="date"><span class="m">' + esc(m) + '</span><span class="d">' + esc(d) + '</span>' +
+      (y ? '<span class="y">' + esc(y) + '</span>' : '') + '</div><div>' +
       '<h3>' + esc(e.title) + '</h3>' + (where ? '<p>' + esc(where) + '</p>' : '') + (e.time ? '<p>' + esc(e.time) + '</p>' : '') +
       (e.details ? '<p class="ev-details">' + linkify(esc(e.details)) + '</p>' : '') + '</div>' +
       (e.photo ? '<div class="ev-photo">' + img(e.photo, e.title) + '</div>' : '') + '</li>';
@@ -475,6 +479,9 @@
             var li = a.closest('li'); if (li) li.hidden = true; else a.hidden = true;
           });
         }).catch(function () {});
+      // If the page is left open overnight, reload after the Central-time date changes
+      var seenToday = todayStr();
+      setInterval(function () { if (todayStr() !== seenToday) location.reload(); }, 60000);
     })
     .catch(function (err) {
       console.error('Could not load site content', err);
