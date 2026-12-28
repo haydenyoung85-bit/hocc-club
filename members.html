@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612111947">
+<link rel="stylesheet" href="style.css?v=202612281355">
 </head>
 <body data-page="members">
 <a class="skip" href="#main">Skip to main content</a>
@@ -94,21 +94,34 @@
     </div>
   </section>
 
+  <section id="mem-off" hidden>
+    <div class="wrap narrow">
+      <div class="card mem-card">
+        <h2>Members Only is turned off</h2>
+        <p class="mem-lead">The club has hidden the Members Only page for now. Please check back later, or email the club if you need help.</p>
+      </div>
+    </div>
+  </section>
+
   <div id="mem-content" hidden>
     <section>
       <div class="wrap">
         <p class="mem-bar"><span id="mem-welcome">Welcome, club member!</span> <button class="btn light-o" type="button" id="mem-out">Sign Out</button></p>
+      </div>
+    </section>
+    <section id="mem-merch-sec">
+      <div class="wrap">
         <h2>Members-Only Merch Shop</h2>
         <div id="mem-merch"></div>
       </div>
     </section>
-    <section class="band">
+    <section class="band" id="mem-minutes-sec">
       <div class="wrap narrow">
         <h2>Club Meeting Minutes</h2>
         <div id="mem-minutes"></div>
       </div>
     </section>
-    <section>
+    <section id="mem-news-sec">
       <div class="wrap narrow">
         <h2>Club Newsletters</h2>
         <div id="mem-news"></div>
@@ -142,7 +155,7 @@
   </div>
 </footer>
 <noscript><p class="load-error">This website needs JavaScript turned on. You can always email the club at hoccclub@gmail.com.</p></noscript>
-<script src="members.js?v=202612111947" defer></script>
-<script src="site.js?v=202612111947" defer></script>
+<script src="members.js?v=202612281355" defer></script>
+<script src="site.js?v=202612281355" defer></script>
 </body>
 </html>

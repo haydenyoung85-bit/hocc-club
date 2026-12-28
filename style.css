@@ -504,7 +504,7 @@ h3 { letter-spacing: 0; }
 .summary-menu, .menu summary { font-family: var(--display); letter-spacing: .06em; text-transform: uppercase; }
 
 /* officer portraits: keep faces in frame (tall full-body photos like Dianne's were cropped at the head) */
-.officer-body img { object-position: 50% 6%; }
+.officer-body img { object-fit: cover; object-position: 50% 6%; }
 
 /* members only */
 .mem-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: 1rem; }

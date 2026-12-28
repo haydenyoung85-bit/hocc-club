@@ -4,7 +4,7 @@
   var CFG = window.HOCC_ADMIN_CONFIG, SCHEMA = window.HOCC_SCHEMA;
   var API = 'https://api.github.com/repos/' + CFG.owner + '/' + CFG.repo + '/contents/';
   var app = document.getElementById('app');
-  var ADMIN_VERSION = '2026-12-11-v4-members';
+  var ADMIN_VERSION = '2026-12-28-v5-login';
   var MAPI = 'https://hocc-members-api.vercel.app/api/';
   // Default website helper (used if Contact info > helper phone is empty)
   var HELP_NAME = 'Hayden', HELP_PHONE = '(918) 916-3902';
@@ -121,8 +121,11 @@
     var btn = h('button', { class: 'btn go huge', type: 'submit' }, ['Log in']);
     var tries = 0;
     var form = h('form', { class: 'card login', onsubmit: function (e) {
-      e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Checking…';
+      e.preventDefault(); err.textContent = '';
       var em = email.value.replace(/\s+/g, '').toLowerCase();
+      if (!em || !pw.value) { err.textContent = 'Please type your username or email, and your password.'; return; }
+      if (em.indexOf('@') > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { err.textContent = 'Please check the email address. It should look like name@example.com'; return; }
+      btn.disabled = true; btn.textContent = 'Checking…';
       (em.indexOf('@') > 0 ? emailLogin(em, pw.value) : loadLoginFile()).then(function (lf) {
         if (lf && lf.emailOk) return lf.emailOk;
         var users = (lf && lf.users) || [];
@@ -144,6 +147,7 @@
           btn.disabled = false; btn.textContent = 'Log in';
           if (x && x.notOn) { err.textContent = 'The admin is not switched on yet. '; err.appendChild(helpLine()); }
           else if (x && x.bad) err.textContent = 'That username or password is not right. Try again.';
+          else if (x && x.api && x.message) err.textContent = x.message;
           else err.textContent = 'Something went wrong. Check your internet and try again.';
         });
       });
@@ -586,7 +590,7 @@
   function emailLogin(email, password) {
     return mapi('admin/login', 'POST', { email: email, password: password }).then(function (r) {
       S.api = r.token; S.src = 'email'; return { emailOk: r.githubToken };
-    }).catch(function (e) { if (e.status === 401 || e.status === 429) throw { bad: true }; throw e; });
+    }).catch(function (e) { if (e.status === 401) throw { bad: true }; throw e; });
   }
   function setupScreen() {
     app.innerHTML = '';
@@ -601,9 +605,11 @@
       h('label', { class: 'check-row' }, [h('input', { type: 'checkbox', onchange: function (e) { p1.type = e.target.checked ? 'text' : 'password'; } }), ' Show my password']),
       h('button', { class: 'btn go huge', type: 'button', onclick: function (e) {
         var b = e.target; err.textContent = '';
+        var setupCode = String(code.value || '').replace(/\D/g, '');
+        if (setupCode.length !== 6) { err.textContent = 'Please type all 6 numbers from the email.'; return; }
         if (p1.value.length < 8) { err.textContent = 'Please use at least 8 letters or numbers.'; return; }
         b.disabled = true; b.textContent = 'Saving…';
-        mapi('admin/setup-password', 'POST', { email: em.value.trim(), code: code.value, password: p1.value }).then(function (r) {
+        mapi('admin/setup-password', 'POST', { email: em.value.trim(), code: setupCode, password: p1.value }).then(function (r) {
           S.api = r.token; S.src = 'email'; S.token = r.githubToken; S.email = r.email; saveSession(); toast('Your password is set. Welcome!'); return start();
         }).catch(function (x) { b.disabled = false; b.textContent = 'Save my password and log in'; err.textContent = x.message; });
       } }, ['Save my password and log in'])]);
@@ -652,8 +658,43 @@
   }
   function paintMembers(box, c) {
     box.innerHTML = '';
-    box.appendChild(h('p', { class: 'card help', text: 'This is the private Members Only page at hocc.club/members. Members make their own account with the club sign-up password. Changes here show right away.' }));
+    box.appendChild(h('p', { class: 'card help', text: 'This is the private Members Only page at hocc.club/members. Members make their own account with the club sign-up password. Changes here show right away. Use the ON/OFF switches to hide a section, or to hide Members Only from the whole website.' }));
     function inp(id, label, val, type) { var i = h('input', { id: id, type: type || 'text', value: val || '' }); return [h('label', { for: id, text: label }), i]; }
+    function flagOn(key) { return c[key] !== false; }
+    function visSwitch(key, title, onText, offText) {
+      var st = h('p', { class: 'switch-state' });
+      var b = h('button', { type: 'button', class: 'bigswitch', role: 'switch' });
+      function paint() {
+        var on = flagOn(key);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+        b.className = 'bigswitch ' + (on ? 'on' : 'off');
+        b.innerHTML = '<span class="knob"></span><span class="lbl">' + (on ? 'ON' : 'OFF') + '</span>';
+        st.textContent = on ? onText : offText;
+      }
+      b.addEventListener('click', function () {
+        var next = !flagOn(key), body = {};
+        body[key] = next;
+        b.disabled = true;
+        mapi('admin/members-content', 'PUT', body).then(function (r) {
+          if (!(key in r)) throw new Error('The on/off switch did not save. The Members Only service needs an update.');
+          c = r; paint(); toast(next ? 'Turned on. Members will see this.' : 'Turned off. Members will not see this.');
+        }).catch(function (x) { toast(apiErr(x), 'err'); }).then(function () { b.disabled = false; });
+      });
+      paint();
+      return h('div', { class: 'card switch-field' }, [h('h2', { text: title }), b, st]);
+    }
+    box.appendChild(visSwitch('membersEnabled', 'Members Only on the website',
+      'ON: members can open hocc.club/members and the Members Only link shows on the website.',
+      'OFF: the Members Only page and link are hidden from everyone.'));
+    box.appendChild(visSwitch('showMerch', 'Merch Shop section',
+      'ON: signed-in members see the merch shop.',
+      'OFF: the merch shop is hidden on the Members Only page.'));
+    box.appendChild(visSwitch('showMinutes', 'Club Meeting Minutes section',
+      'ON: signed-in members see meeting minutes.',
+      'OFF: meeting minutes are hidden. You can still keep the files here and turn this back on later.'));
+    box.appendChild(visSwitch('showNewsletters', 'Club Newsletters section',
+      'ON: signed-in members see newsletters.',
+      'OFF: newsletters are hidden on the Members Only page.'));
     function saveBtn(label, getBody, after) {
       return h('button', { class: 'btn go', type: 'button', onclick: function (e) {
         var b = e.target; b.disabled = true;

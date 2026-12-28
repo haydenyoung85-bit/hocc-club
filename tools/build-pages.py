@@ -293,7 +293,7 @@ page("for-sale.html", "For Sale", "for-sale", "for-sale.html", title_block("Memb
     <div class="wrap narrow">
       <h2>Sell your Corvette or parts</h2>
       <p class="big-note">The club reviews every listing before it goes on the website.</p>
-      <form id="sell-form" method="POST" enctype="multipart/form-data" action="https://formsubmit.co/hoccclub@gmail.com">
+      <form id="sell-form" method="POST" enctype="multipart/form-data" action="https://formsubmit.co/c5f60577b62314b58bdac2bc23ec68be">
         <input type="hidden" name="_subject" value="For Sale submission (website)">
         <input type="hidden" name="_captcha" value="true">{FS_HIDDEN}
         <fieldset><legend>About you</legend>
@@ -343,7 +343,7 @@ page("contact.html", "Contact", "contact", "contact.html", title_block("Get in t
         <address>Heart of Oklahoma Corvette Club<br><span data-t="settings.address"></span></address>
         <p style="margin-top:1rem"><a href="https://www.facebook.com/groups/1453977328508756" data-href="settings.facebook" data-hide-empty>Our Facebook group</a></p>
       </div>
-      <form id="contact-form" method="POST" action="https://formsubmit.co/hoccclub@gmail.com">
+      <form id="contact-form" method="POST" action="https://formsubmit.co/c5f60577b62314b58bdac2bc23ec68be">
         <h2>Send us a message</h2>
         <input type="hidden" name="_subject" value="Message from the club website">{FS_HIDDEN}
         <div class="field"><label for="c-name">Name</label><input id="c-name" name="name" type="text" autocomplete="name" required></div>
@@ -382,7 +382,7 @@ page("membership.html", "Membership", "membership", "", title_block("Membership"
   <section class="band" id="form">
     <div class="wrap narrow">
       <h2>Fill in your information</h2>
-      <form id="membership-form" action="https://formsubmit.co/hoccclub@gmail.com" method="POST">
+      <form id="membership-form" action="https://formsubmit.co/c5f60577b62314b58bdac2bc23ec68be" method="POST">
         <input type="hidden" name="_subject" value="New HOCC membership information (website form)">{FS_HIDDEN}
         <fieldset>
           <legend>Are you new or renewing?</legend>
@@ -526,21 +526,34 @@ page("members.html", "Members Only", "members", "members.html", '<div class="pag
     </div>
   </section>
 
+  <section id="mem-off" hidden>
+    <div class="wrap narrow">
+      <div class="card mem-card">
+        <h2>Members Only is turned off</h2>
+        <p class="mem-lead">The club has hidden the Members Only page for now. Please check back later, or email the club if you need help.</p>
+      </div>
+    </div>
+  </section>
+
   <div id="mem-content" hidden>
     <section>
       <div class="wrap">
         <p class="mem-bar"><span id="mem-welcome">Welcome, club member!</span> <button class="btn light-o" type="button" id="mem-out">Sign Out</button></p>
+      </div>
+    </section>
+    <section id="mem-merch-sec">
+      <div class="wrap">
         <h2>Members-Only Merch Shop</h2>
         <div id="mem-merch"></div>
       </div>
     </section>
-    <section class="band">
+    <section class="band" id="mem-minutes-sec">
       <div class="wrap narrow">
         <h2>Club Meeting Minutes</h2>
         <div id="mem-minutes"></div>
       </div>
     </section>
-    <section>
+    <section id="mem-news-sec">
       <div class="wrap narrow">
         <h2>Club Newsletters</h2>
         <div id="mem-news"></div>
