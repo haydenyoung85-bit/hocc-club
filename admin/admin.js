@@ -4,7 +4,7 @@
   var CFG = window.HOCC_ADMIN_CONFIG, SCHEMA = window.HOCC_SCHEMA;
   var API = 'https://api.github.com/repos/' + CFG.owner + '/' + CFG.repo + '/contents/';
   var app = document.getElementById('app');
-  var ADMIN_VERSION = '2026-12-28-v7-reload-safe';
+  var ADMIN_VERSION = '2026-12-29-v8-member-file-limit';
   var MAPI = 'https://hocc-members-api.vercel.app/api/';
   // Default website helper (used if Contact info > helper phone is empty)
   var HELP_NAME = 'Hayden', HELP_PHONE = '(918) 916-3902';
@@ -87,6 +87,14 @@
       document.body.appendChild(m);
       m.querySelector('.plain').focus();
     });
+  }
+  function noticeBox(msg) {
+    var m = h('div', { class: 'modal', role: 'alertdialog', 'aria-modal': 'true', 'aria-live': 'assertive' }, [h('div', { class: 'modal-card' }, [
+      h('p', { class: 'big file-limit', text: msg }),
+      h('div', { class: 'row-btns' }, [
+        h('button', { class: 'btn go huge', type: 'button', onclick: function () { m.remove(); } }, ['OK'])])])]);
+    document.body.appendChild(m);
+    m.querySelector('.btn').focus();
   }
 
   /* ---------- encryption (same format as tools/make-login.mjs) ---------- */
@@ -667,16 +675,17 @@
   }
   function apiErr(e) { if (e && e.status === 401) return 'Please log out and log in again.'; return (e && e.message) || 'Something went wrong.'; }
   function readFileB64(file) { return file.arrayBuffer().then(function (b) { return bytesToB64(new Uint8Array(b)); }); }
+  var MEMBER_FILE_LIMIT = 3 * 1024 * 1024;
+  var MEMBER_FILE_TOO_BIG = 'That file is too big. Members Only files must stay private, so please use a file under 3 MB, or paste a private https link instead.';
+  function memberFileTooBig(file) { return !!(file && file.size > MEMBER_FILE_LIMIT); }
   function uploadMemberFile(file) {
-    if (file.size <= 3 * 1024 * 1024) {
-      return readFileB64(file).then(function (data) { return mapi('admin/upload-file', 'POST', { name: file.name, type: file.type || '', data: data }); })
-        .then(function (r) { return { fileId: r.fileId, fileName: r.fileName, link: '' }; });
+    if (memberFileTooBig(file)) {
+      var err = new Error(MEMBER_FILE_TOO_BIG);
+      err.tooBig = true;
+      return Promise.reject(err);
     }
-    // big files go to the website's files folder (not listed anywhere, but not secret)
-    var ext = (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '');
-    var path = 'files/members/' + Math.random().toString(36).slice(2, 12) + '-' + safeName(file.name) + '.' + ext;
-    return readFileB64(file).then(function (b64) { return writeFile(path, b64, 'Members file upload (admin)'); })
-      .then(function () { return { fileId: '', fileName: file.name, link: 'https://hocc.club/' + path }; });
+    return readFileB64(file).then(function (data) { return mapi('admin/upload-file', 'POST', { name: file.name, type: file.type || '', data: data }); })
+      .then(function (r) { return { fileId: r.fileId, fileName: r.fileName, link: '' }; });
   }
   function membersScreen() {
     app.innerHTML = '';
@@ -757,10 +766,14 @@
           var fid = id + 'f';
           var fin = h('input', { type: 'file', accept: '.pdf,.doc,.docx,image/*', class: 'visually-hidden', id: fid, onchange: function (e) {
             var file = e.target.files[0]; if (!file) return;
-            if (file.size > 20 * 1024 * 1024) { toast('That file is too big (over 20 MB).', 'err'); return; }
+            if (memberFileTooBig(file)) { noticeBox(MEMBER_FILE_TOO_BIG); e.target.value = ''; return; }
             var b = busy('Uploading file… please wait');
             uploadMemberFile(file).then(function (r) { it.fileId = r.fileId; it.fileName = r.fileName; it.link = r.link; b.done(); paint(); toast('File added. Remember to tap Save.'); })
-              .catch(function (x) { b.done(); toast(x && x.api ? apiErr(x) : 'Could not upload the file. Check your internet and try again.', 'err'); });
+              .catch(function (x) {
+                b.done();
+                if (x && x.tooBig) noticeBox(MEMBER_FILE_TOO_BIG);
+                else toast(x && x.api ? apiErr(x) : 'Could not upload the file. Check your internet and try again.', 'err');
+              });
             e.target.value = '';
           } });
           listBox.appendChild(h('details', { class: 'card', open: !it.title ? true : null }, [
@@ -768,7 +781,7 @@
             h('label', { for: id + 't', text: 'Title (for example: March 2026 meeting)' }), t,
             h('label', { for: id + 'd', text: 'Date' }), dt,
             h('label', { for: id + 's', text: 'Short note (optional)' }), sm,
-            h('span', { class: 'lab', text: 'File (PDF or Word)' }), cur, h('label', { for: fid, class: 'btn blue' }, ['📄 Choose a file']), fin,
+            h('span', { class: 'lab', text: 'File (PDF or Word, under 3 MB)' }), cur, h('label', { for: fid, class: 'btn blue' }, ['📄 Choose a file']), fin,
             h('label', { for: id + 'l', text: 'Or paste a link to the file (optional)' }), lk,
             h('p', {}, [h('button', { class: 'btn danger small', type: 'button', onclick: function () {
               confirmBox('Remove "' + (it.title || 'this item') + '"?', 'Yes, remove it').then(function (ok) { if (ok) { arr.splice(i, 1); paint(); toast('Removed. Remember to tap Save.'); } });
@@ -872,5 +885,5 @@
   var saved = null;
   try { saved = JSON.parse(sessionStorage.getItem('hocc_admin') || 'null'); } catch (e) { saved = null; }
   if (saved && saved.t) { S.token = saved.t; S.email = saved.e; S.api = saved.a || null; S.src = saved.s || null; start(); } else loginScreen();
-  window.HOCC_ADMIN_TEST = { encryptToken: encryptToken, decryptToken: decryptToken };
+  window.HOCC_ADMIN_TEST = { encryptToken: encryptToken, decryptToken: decryptToken, uploadMemberFile: uploadMemberFile, memberFileTooBig: memberFileTooBig, memberFileTooBigMessage: MEMBER_FILE_TOO_BIG };
 })();

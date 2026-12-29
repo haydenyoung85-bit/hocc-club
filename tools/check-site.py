@@ -112,6 +112,12 @@ if "location.reload()" in site_js and "pageBusyForReload" not in site_js:
 admin_js = read("admin/admin.js")
 if "S.dirty" not in admin_js or "watchAdminDate" not in admin_js:
     fail("admin.js should skip the overnight reload while edits are unsaved")
+if "files/members/" in admin_js:
+    fail("admin.js should never write member files into the public website folder")
+if "That file is too big. Members Only files must stay private, so please use a file under 3 MB, or paste a private https link instead." not in admin_js:
+    fail("admin.js should show the plain-English 3 MB member-file message")
+if "memberFileTooBig" not in admin_js:
+    fail("admin.js should reject member files over 3 MB before saving anything")
 
 if errors:
     print("FAILED")
