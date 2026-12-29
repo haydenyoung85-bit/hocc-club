@@ -79,7 +79,9 @@
     var p = n.split('-');
     return new Date(+p[0], +p[1] - 1, +p[2]);
   }
-  // "Today" in Oklahoma (Central time), no matter where the visitor is
+  // "Today" in Oklahoma (Central time), no matter where the visitor is.
+  // formatToParts avoids locale strings such as 12/28/2026, which would break YYYY-MM-DD comparisons
+  // and leave past events (like Christmas) on the Upcoming list.
   function todayStr() {
     try {
       if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
@@ -104,6 +106,93 @@
     var id = String(get('settings.formSubmit') || '').trim();
     if (/^[a-f0-9]{32}$/i.test(id)) return 'https://formsubmit.co/' + id;
     return 'https://formsubmit.co/' + get('settings.email');
+  }
+  // Overnight date reload must never wipe a form the visitor is filling in.
+  var formTouched = false;
+  function markFormTouched(e) {
+    var t = e && e.target;
+    if (!t || !t.tagName) return;
+    var tag = t.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable) formTouched = true;
+  }
+  document.addEventListener('input', markFormTouched, true);
+  document.addEventListener('change', markFormTouched, true);
+  function fieldSkipped(el) {
+    if (!el || el.disabled) return true;
+    var type = String(el.type || '').toLowerCase();
+    if (type === 'hidden' || type === 'submit' || type === 'button' || type === 'reset' || type === 'image') return true;
+    if (el.hidden || (el.classList && el.classList.contains('hidden'))) return true;
+    if (el.getAttribute('aria-hidden') === 'true') return true;
+    if (el.closest && el.closest('[hidden]')) return true;
+    return false;
+  }
+  function focusedOnForm() {
+    var ae = document.activeElement;
+    if (!ae || ae === document.body || ae === document.documentElement) return false;
+    if (ae.isContentEditable) return true;
+    var tag = ae.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    return !!(ae.closest && ae.closest('form'));
+  }
+  function hasUnsavedFormInput() {
+    if (!formTouched) {
+      // Autofill or a restored field can fill a box without an input event.
+      var filled = document.querySelectorAll('input, textarea');
+      for (var i = 0; i < filled.length; i++) {
+        var el = filled[i];
+        if (fieldSkipped(el)) continue;
+        var type = String(el.type || '').toLowerCase();
+        if (type === 'checkbox' || type === 'radio' || type === 'file' || type === 'date' || type === 'select-one') continue;
+        if (String(el.value || '').trim()) return true;
+      }
+      return false;
+    }
+    var nodes = document.querySelectorAll('input, textarea, select');
+    for (var j = 0; j < nodes.length; j++) {
+      var n = nodes[j];
+      if (fieldSkipped(n)) continue;
+      var t = String(n.type || '').toLowerCase();
+      if (t === 'checkbox' || t === 'radio') { if (n.checked !== n.defaultChecked) return true; }
+      else if (t === 'file') { if (n.files && n.files.length) return true; }
+      else if (n.tagName === 'SELECT') {
+        var opts = n.options, changed = false;
+        for (var k = 0; k < opts.length; k++) { if (opts[k].selected !== opts[k].defaultSelected) { changed = true; break; } }
+        if (changed) return true;
+      } else if (String(n.value || '') !== String(n.defaultValue || '')) return true;
+    }
+    return false;
+  }
+  function pageBusyForReload() {
+    if (/\/admin(\/|$)/i.test(location.pathname)) return true;
+    return focusedOnForm() || hasUnsavedFormInput();
+  }
+  function reloadCheckMs() {
+    try {
+      if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+        var q = new URLSearchParams(location.search).get('hoccReloadMs');
+        if (q && /^\d+$/.test(q)) return Math.max(200, +q);
+      }
+    } catch (e) {}
+    return 60000;
+  }
+  function watchCentralDateChange() {
+    var seenToday = todayStr();
+    var slowMs = reloadCheckMs();
+    var timer = null;
+    function tick() {
+      if (todayStr() === seenToday) return;
+      if (pageBusyForReload()) {
+        if (!timer || timer === slow) {
+          clearInterval(slow);
+          timer = setInterval(tick, Math.min(2000, slowMs));
+        }
+        return;
+      }
+      location.reload();
+    }
+    var slow = setInterval(tick, slowMs);
+    timer = slow;
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
   }
 
   /* ---------- shared bits: header button, footer, bindings ---------- */
@@ -131,12 +220,14 @@
   function eventRow(e) {
     var s = parseDate(e.start), en = parseDate(e.end);
     var m = s ? MONTHS[s.getMonth()] : '', d = s ? String(s.getDate()) : '';
+    var y = s ? String(s.getFullYear()) : '';
     if (s && en && en > s) {
-      if (en.getMonth() === s.getMonth()) d += '–' + en.getDate();
-      else { d += '–'; m += '/' + MONTHS[en.getMonth()]; d += en.getDate(); }
+      if (en.getMonth() === s.getMonth() && en.getFullYear() === s.getFullYear()) d += '–' + en.getDate();
+      else { d += '–'; m += '/' + MONTHS[en.getMonth()]; d += en.getDate(); y = s.getFullYear() === en.getFullYear() ? y : (s.getFullYear() + '–' + en.getFullYear()); }
     }
     var where = [e.place, e.address].filter(Boolean).join(', ');
-    return '<li class="event"><div class="date"><span class="m">' + esc(m) + '</span><span class="d">' + esc(d) + '</span></div><div>' +
+    return '<li class="event"><div class="date"><span class="m">' + esc(m) + '</span><span class="d">' + esc(d) + '</span>' +
+      (y ? '<span class="y">' + esc(y) + '</span>' : '') + '</div><div>' +
       '<h3>' + esc(e.title) + '</h3>' + (where ? '<p>' + esc(where) + '</p>' : '') + (e.time ? '<p>' + esc(e.time) + '</p>' : '') +
       (e.details ? '<p class="ev-details">' + linkify(esc(e.details)) + '</p>' : '') + '</div>' +
       (e.photo ? '<div class="ev-photo">' + img(e.photo, e.title) + '</div>' : '') + '</li>';
@@ -475,6 +566,9 @@
             var li = a.closest('li'); if (li) li.hidden = true; else a.hidden = true;
           });
         }).catch(function () {});
+      // If the page is left open overnight, reload after the Central-time date changes.
+      // Wait while someone is typing or focused on a form, and never reload /admin from here.
+      watchCentralDateChange();
     })
     .catch(function (err) {
       console.error('Could not load site content', err);

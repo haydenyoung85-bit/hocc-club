@@ -21,7 +21,7 @@
         { key: 'givingText', label: '"Giving back" words', type: 'longtext' },
         { key: 'joinText', label: '"Join the club" words', type: 'longtext' }
       ] },
-    { id: 'events', icon: '📅', title: 'Events', path: 'events', help: 'Past events disappear from the website by themselves the day after they end.',
+    { id: 'events', icon: '📅', title: 'Events', path: 'events', help: 'Past events disappear from the public website by themselves the day after they end. They stay in this list so you can still see or edit them. A "Past" label means visitors no longer see that event.',
       fields: [
         { key: 'items', label: 'Events', type: 'list', itemTitle: 'title', itemSub: 'start', addLabel: 'Add an event', sortBy: 'start',
           newItem: { title: '', start: '', end: '', time: '', place: '', address: '', details: '', photo: '', show: true },

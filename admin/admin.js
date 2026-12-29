@@ -4,7 +4,7 @@
   var CFG = window.HOCC_ADMIN_CONFIG, SCHEMA = window.HOCC_SCHEMA;
   var API = 'https://api.github.com/repos/' + CFG.owner + '/' + CFG.repo + '/contents/';
   var app = document.getElementById('app');
-  var ADMIN_VERSION = '2026-12-28-v5-login';
+  var ADMIN_VERSION = '2026-12-28-v7-reload-safe';
   var MAPI = 'https://hocc-members-api.vercel.app/api/';
   // Default website helper (used if Contact info > helper phone is empty)
   var HELP_NAME = 'Hayden', HELP_PHONE = '(918) 916-3902';
@@ -42,6 +42,35 @@
   function b64ToText(b) { return new TextDecoder().decode(b64ToBytes(b)); }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function siteUrl(p) { return p && !/^https?:/i.test(p) ? '../' + p : p; }
+  function pad2(n) { n = String(n); return n.length < 2 ? '0' + n : n; }
+  function ymd(y, m, d) {
+    y = String(y || ''); m = pad2(m); d = pad2(d);
+    if (!/^\d{4}$/.test(y) || !/^\d{2}$/.test(m) || !/^\d{2}$/.test(d)) return '';
+    return y + '-' + m + '-' + d;
+  }
+  function normDate(s) {
+    s = String(s || '').trim();
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+    if (m) return ymd(m[1], m[2], m[3]);
+    m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(s);
+    if (m) return ymd(m[3], m[1], m[2]);
+    return '';
+  }
+  function chicagoToday() {
+    try {
+      var parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+      var map = {};
+      parts.forEach(function (p) { map[p.type] = p.value; });
+      var s = ymd(map.year, map.month, map.day);
+      if (s) return s;
+    } catch (e) {}
+    var n = new Date();
+    return n.getFullYear() + '-' + pad2(n.getMonth() + 1) + '-' + pad2(n.getDate());
+  }
+  function eventIsPast(it) {
+    var last = normDate(it && it.end) || normDate(it && it.start);
+    return !!last && last < chicagoToday();
+  }
   function toast(msg, kind) {
     var t = h('div', { class: 'toast ' + (kind || 'ok'), role: 'status' }, [msg]);
     document.body.appendChild(t);
@@ -120,7 +149,7 @@
     var err = h('p', { class: 'err', role: 'alert' }, [msg || '']);
     var btn = h('button', { class: 'btn go huge', type: 'submit' }, ['Log in']);
     var tries = 0;
-    var form = h('form', { class: 'card login', onsubmit: function (e) {
+    var form = h('form', { class: 'card login', novalidate: true, onsubmit: function (e) {
       e.preventDefault(); err.textContent = '';
       var em = email.value.replace(/\s+/g, '').toLowerCase();
       if (!em || !pw.value) { err.textContent = 'Please type your username or email, and your password.'; return; }
@@ -453,11 +482,13 @@
           } }, ['🗑 Remove'])]));
         var st = f.statusKey ? it[f.statusKey] : null;
         var hiddenFlag = it.show === false || st === 'hidden';
+        var pastFlag = !!(it.start && eventIsPast(it));
         var sub = f.itemSub && it[f.itemSub] ? h('span', { class: 'sub', text: it[f.itemSub] }) : null;
         var d = h('details', { class: 'item' + (st === 'pending' ? ' pending' : '') }, [h('summary', {}, [
           h('span', { class: 'it-t', text: itemTitle(f, it, i) }), sub,
           st === 'pending' ? h('span', { class: 'badge warn', text: 'Waiting for approval' }) : st === 'approved' ? h('span', { class: 'badge on', text: 'On the website' }) : null,
-          hiddenFlag ? h('span', { class: 'badge off', text: 'Hidden' }) : null, it.sold ? h('span', { class: 'badge off', text: 'Sold' }) : null]), body]);
+          hiddenFlag ? h('span', { class: 'badge off', text: 'Hidden' }) : null, it.sold ? h('span', { class: 'badge off', text: 'Sold' }) : null,
+          pastFlag ? h('span', { class: 'badge off', text: 'Past, hidden on website' }) : null]), body]);
         if (i === openIdx) d.open = true;
         wrap.appendChild(d);
       });
@@ -800,6 +831,36 @@
 
   /* ---------- boot ---------- */
   window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+  // Refresh past-event labels after midnight Central, but never while edits are unsaved or a field is in use.
+  (function watchAdminDate() {
+    var seen = chicagoToday();
+    var wait = null, fast = false;
+    function fieldBusy() {
+      var ae = document.activeElement;
+      if (ae && ae !== document.body && ae !== document.documentElement) {
+        var tag = ae.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae.isContentEditable) return true;
+        if (ae.closest && ae.closest('form')) return true;
+      }
+      var loginUser = document.getElementById('email'), loginPw = document.getElementById('pw');
+      if ((loginUser && String(loginUser.value || '').trim()) || (loginPw && String(loginPw.value || ''))) return true;
+      return false;
+    }
+    function tick() {
+      if (chicagoToday() === seen) return;
+      if (S.dirty || fieldBusy()) {
+        if (!fast) {
+          if (wait) clearInterval(wait);
+          wait = setInterval(tick, 2000);
+          fast = true;
+        }
+        return;
+      }
+      location.reload();
+    }
+    wait = setInterval(tick, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+  })();
   // clear anything left over from older versions of the admin (or the old preview site)
   try {
     if (sessionStorage.getItem('hocc_admin_ver') !== ADMIN_VERSION) { sessionStorage.removeItem('hocc_admin'); sessionStorage.setItem('hocc_admin_ver', ADMIN_VERSION); }
