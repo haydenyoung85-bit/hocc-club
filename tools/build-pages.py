@@ -19,7 +19,7 @@ def head(title, desc=DESC, extra=""):
 <meta name="description" content="{desc}">
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{desc}">
-<meta property="og:image" content="images/42bc1aed-CS-1.jpg">
+<meta property="og:image" content="https://hocc.club/images/42bc1aed-CS-1.jpg">
 <meta property="og:type" content="website">
 <link rel="icon" href="images/1b97d2c0-HOCC-Logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -566,12 +566,23 @@ _m = _m.replace('<meta name="viewport" content="width=device-width, initial-scal
 _m = _m.replace('<script src="site.js', '<script src="members.js?v=' + VER + '" defer></script>\n<script src="site.js', 1)
 open("members.html", "w").write(_m)
 import os
-def redirect(path, target, title):
+def redirect(path, target, title, link_text=None):
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    open(path, "w").write(f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{title}</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={target}"><link rel="canonical" href="{target}"><script>location.replace("{target}");</script></head><body><p><a href="{target}">Go to the Members Only page</a></p></body></html>\n')
-redirect("members/index.html", "../members.html", "Members Only")
-redirect("members-sign-up-block-page.html", "members.html#signup", "Members Only")
-redirect("members-sign-up-block-page/index.html", "../members.html#signup", "Members Only")
+    label = link_text or ("Go to the Members Only page" if "member" in title.lower() else "Continue")
+    open(path, "w").write(f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{title}</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={target}"><link rel="canonical" href="{target}"><script>location.replace("{target}");</script></head><body><p><a href="{target}">{label}</a></p></body></html>\n')
+redirect("members/index.html", "../members.html", "Members Only", "Go to the Members Only page")
+redirect("members-sign-up-block-page.html", "members.html#signup", "Members Only", "Go to the Members Only page")
+redirect("members-sign-up-block-page/index.html", "../members.html#signup", "Members Only", "Go to the Members Only page")
+# Old Squarespace addresses. Directory pages make /upcoming-events and the rest keep working.
+for slug, target, title, label in [
+    ("upcoming-events", "events.html", "Events", "Go to the events page"),
+    ("2026-car-show-registration", "car-show.html", "Car Show", "Go to the car show page"),
+    ("store", "apparel.html", "Apparel", "Go to the apparel page"),
+    ("newsletter", "members.html", "Members Only", "Go to the Members Only page"),
+    ("meeting-minutes", "members.html", "Members Only", "Go to the Members Only page"),
+]:
+    redirect(slug + ".html", target, title, label)
+    redirect(slug + "/index.html", "../" + target, title, label)
 
 open("car-show-2026.html", "w").write('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Car Show</title><meta http-equiv="refresh" content="0; url=car-show.html"><link rel="canonical" href="car-show.html"></head><body><p><a href="car-show.html">Go to the car show page</a></p></body></html>\n')
 open("404.html", "w").write(head("Page not found") + '<body data-page="404">\n' + header("") + '\n<main id="main">' + title_block("Oops", "That page is not here") + '<section><div class="wrap"><p><a class="btn dark" href="index.html">Go to the home page</a></p></div></section></main>\n' + FOOTER.replace('__VER__', VER))
