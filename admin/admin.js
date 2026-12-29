@@ -4,7 +4,7 @@
   var CFG = window.HOCC_ADMIN_CONFIG, SCHEMA = window.HOCC_SCHEMA;
   var API = 'https://api.github.com/repos/' + CFG.owner + '/' + CFG.repo + '/contents/';
   var app = document.getElementById('app');
-  var ADMIN_VERSION = '2026-12-28-v6-dates-login';
+  var ADMIN_VERSION = '2026-12-28-v7-reload-safe';
   var MAPI = 'https://hocc-members-api.vercel.app/api/';
   // Default website helper (used if Contact info > helper phone is empty)
   var HELP_NAME = 'Hayden', HELP_PHONE = '(918) 916-3902';
@@ -488,7 +488,7 @@
           h('span', { class: 'it-t', text: itemTitle(f, it, i) }), sub,
           st === 'pending' ? h('span', { class: 'badge warn', text: 'Waiting for approval' }) : st === 'approved' ? h('span', { class: 'badge on', text: 'On the website' }) : null,
           hiddenFlag ? h('span', { class: 'badge off', text: 'Hidden' }) : null, it.sold ? h('span', { class: 'badge off', text: 'Sold' }) : null,
-          pastFlag ? h('span', { class: 'badge off', text: 'Past — hidden on website' }) : null]), body]);
+          pastFlag ? h('span', { class: 'badge off', text: 'Past, hidden on website' }) : null]), body]);
         if (i === openIdx) d.open = true;
         wrap.appendChild(d);
       });
@@ -831,6 +831,36 @@
 
   /* ---------- boot ---------- */
   window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+  // Refresh past-event labels after midnight Central, but never while edits are unsaved or a field is in use.
+  (function watchAdminDate() {
+    var seen = chicagoToday();
+    var wait = null, fast = false;
+    function fieldBusy() {
+      var ae = document.activeElement;
+      if (ae && ae !== document.body && ae !== document.documentElement) {
+        var tag = ae.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae.isContentEditable) return true;
+        if (ae.closest && ae.closest('form')) return true;
+      }
+      var loginUser = document.getElementById('email'), loginPw = document.getElementById('pw');
+      if ((loginUser && String(loginUser.value || '').trim()) || (loginPw && String(loginPw.value || ''))) return true;
+      return false;
+    }
+    function tick() {
+      if (chicagoToday() === seen) return;
+      if (S.dirty || fieldBusy()) {
+        if (!fast) {
+          if (wait) clearInterval(wait);
+          wait = setInterval(tick, 2000);
+          fast = true;
+        }
+        return;
+      }
+      location.reload();
+    }
+    wait = setInterval(tick, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+  })();
   // clear anything left over from older versions of the admin (or the old preview site)
   try {
     if (sessionStorage.getItem('hocc_admin_ver') !== ADMIN_VERSION) { sessionStorage.removeItem('hocc_admin'); sessionStorage.setItem('hocc_admin_ver', ADMIN_VERSION); }
