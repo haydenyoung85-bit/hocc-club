@@ -128,6 +128,7 @@ select + input { margin-top: .5rem; }
 .modal { position: fixed; inset: 0; z-index: 50; background: rgba(16, 36, 62, .6); display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .modal-card { background: #fff; border-radius: 16px; padding: 1.5rem; max-width: 480px; width: 100%; text-align: center; }
 .modal-card .row-btns { justify-content: center; }
+.modal-card .file-limit { font-size: 1.25rem; font-weight: 800; color: var(--navy); }
 .spinner { width: 54px; height: 54px; border: 7px solid var(--tint); border-top-color: var(--teal); border-radius: 50%; margin: 0 auto 1rem; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .toast { position: fixed; left: 50%; bottom: 6.5rem; transform: translateX(-50%); z-index: 60; background: var(--navy); color: #fff; padding: .9rem 1.3rem; border-radius: 12px; font-weight: 700; max-width: 92vw; box-shadow: 0 6px 20px rgba(0,0,0,.25); transition: opacity .5s; }
